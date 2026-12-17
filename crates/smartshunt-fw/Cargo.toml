@@ -1,0 +1,24 @@
+[package]
+name = "smartshunt-fw"
+description = "ESP32-C6 firmware for the SmartShunt battery monitor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+smartshunt-core = { path = "../smartshunt-core" }
+embedded-storage = "0.3"
+
+# ESP hardware crates only build for the ESP32-C6 RISC-V target; host builds
+# compile the portable flash layer and its tests only.
+[target.'cfg(target_arch = "riscv32")'.dependencies]
+esp-hal = { version = "=1.1.0", features = ["esp32c6", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.5", features = ["esp32c6"] }
+esp-backtrace = { version = "0.19", features = ["esp32c6", "panic-handler", "println"] }
+esp-println = { version = "0.17", features = ["esp32c6"] }
+esp-alloc = { version = "0.10", features = ["esp32c6"] }
+esp-storage = { version = "0.9.0", features = ["esp32c6"] }
+
+[lints.rust]
+unsafe_code = "forbid"

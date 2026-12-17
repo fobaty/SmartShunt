@@ -1,0 +1,7 @@
+# ESP32-C6 bare-metal target configuration. Host builds/tests use the
+# default target, so no `[build] target` is set here.
+[target.riscv32imac-unknown-none-elf]
+rustflags = [
+    "-C", "link-arg=-Tlinkall.x",
+    "-C", "force-frame-pointers",
+]

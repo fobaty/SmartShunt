@@ -1,0 +1,17 @@
+[package]
+name = "smartshunt-core"
+description = "Portable, host-testable SmartShunt logic: protocol, gauge, sessions, power modes, alerts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+pollster = "1.0"
+
+[lints.rust]
+unsafe_code = "forbid"
