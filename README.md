@@ -10,8 +10,44 @@ it does not drain the battery.
 
 ## Status
 
-Design stage: full documentation set is prepared. Firmware and iOS application
-source code are the next stage.
+Design documentation is complete. Implemented so far:
+
+- `crates/smartshunt-core` — portable, host-tested logic (`no_std` + `alloc`):
+  BLE protocol frames/JSON, BQ34Z100-G1 driver and provisioning plan,
+  configuration, session ring, capacity estimator, alert engine, power-mode
+  controller, baseline/wake policy, gauge health and flash record codecs.
+- `crates/smartshunt-fw` — ESP32-C6 firmware binary on `esp-hal` 1.1: board
+  bring-up (I²C, GPIO, RTC, flash `storage` partition), config/state/session
+  persistence, 1 Hz active loop, battery-session accounting, capacity sampling,
+  alerts and timer-wake deep sleep (option A timer+Ext1 and option B power
+  gating).
+- Not implemented yet: BLE GATT/JSON transport (telemetry/commands/notifications),
+  BQ Data Flash provisioning at runtime, and the iOS application.
+
+## Build and Test
+
+Host tests and lints:
+
+```sh
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all -- --check
+```
+
+Firmware build (requires the `riscv32imac-unknown-none-elf` target):
+
+```sh
+cargo build -p smartshunt-fw --release --target riscv32imac-unknown-none-elf
+```
+
+Flash a connected ESP32-C6 (the `storage` partition from `partitions.csv` is
+required for config/state/session persistence):
+
+```sh
+cargo espflash flash --package smartshunt-fw \
+  --target riscv32imac-unknown-none-elf --chip esp32c6 \
+  --partition-table partitions.csv --release --monitor
+```
 
 ## Documentation
 

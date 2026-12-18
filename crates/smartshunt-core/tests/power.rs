@@ -206,28 +206,46 @@ fn baseline_wake_decision_and_adaptation() {
     assert!(!baseline.wake_decision(-100, 12_500, &cfg).wake);
     assert_eq!(
         baseline.wake_decision(200, 12_500, &cfg),
-        WakeDecision { wake: true, reason: WakeReason::CurrentStep }
+        WakeDecision {
+            wake: true,
+            reason: WakeReason::CurrentStep
+        }
     );
     assert_eq!(
         baseline.wake_decision(0, 12_300, &cfg),
-        WakeDecision { wake: true, reason: WakeReason::VoltageStep }
+        WakeDecision {
+            wake: true,
+            reason: WakeReason::VoltageStep
+        }
     );
     assert_eq!(
         baseline.wake_decision(600, 12_500, &cfg),
-        WakeDecision { wake: true, reason: WakeReason::Charge }
+        WakeDecision {
+            wake: true,
+            reason: WakeReason::Charge
+        }
     );
     assert_eq!(
         baseline.wake_decision(-350, 12_500, &cfg),
-        WakeDecision { wake: true, reason: WakeReason::Discharge }
+        WakeDecision {
+            wake: true,
+            reason: WakeReason::Discharge
+        }
     );
     assert_eq!(
         baseline.wake_decision(-1_500, 12_500, &cfg),
-        WakeDecision { wake: true, reason: WakeReason::Discharge }
+        WakeDecision {
+            wake: true,
+            reason: WakeReason::Discharge
+        }
     );
     // Absolute over-current takes precedence over the step magnitude.
     assert_eq!(
         baseline.wake_decision(1_200, 12_500, &cfg),
-        WakeDecision { wake: true, reason: WakeReason::Charge }
+        WakeDecision {
+            wake: true,
+            reason: WakeReason::Charge
+        }
     );
     // 200 mV delta is inclusive.
     assert!(baseline.wake_decision(-150, 12_700, &cfg).wake);
@@ -256,7 +274,13 @@ fn crank_detector_events_and_cooldown() {
 
     // Voltage sag pulse, then a second pulse ignored by the 10 s cooldown.
     assert_eq!(detector.update(20_000, -500, 9_800, false, &cfg), None);
-    assert_eq!(detector.update(21_000, 0, 12_500, false, &cfg).unwrap().min_voltage_mv, 9_800);
+    assert_eq!(
+        detector
+            .update(21_000, 0, 12_500, false, &cfg)
+            .unwrap()
+            .min_voltage_mv,
+        9_800
+    );
     assert_eq!(detector.update(22_000, -25_000, 9_300, false, &cfg), None);
     assert!(!detector.is_active());
     assert_eq!(detector.update(23_000, 0, 12_500, false, &cfg), None);

@@ -16,8 +16,6 @@ pub use json::{
     ErrorCode, ParsedRequest, PROTOCOL_VERSION,
 };
 pub use telemetry::{StatusBits, Telemetry, DEVICE_INFO_LEN, TELEMETRY_LEN, TELEMETRY_VERSION};
-pub use types::{
-    AlertFlags, BootReason, Capabilities, DeviceInfo, Mode, ProtocolError,
-};
+pub use types::{AlertFlags, BootReason, Capabilities, DeviceInfo, Mode, ProtocolError};
 
 pub use crate::config::Config;

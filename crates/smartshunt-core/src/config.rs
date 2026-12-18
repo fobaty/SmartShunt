@@ -228,11 +228,17 @@ impl core::fmt::Display for ValidationError {
 impl Config {
     pub fn validate(&self) -> Result<(), ValidationError> {
         if self.schema_version != SCHEMA_VERSION {
-            return Err(ValidationError::new("schema_version", "unsupported schema version"));
+            return Err(ValidationError::new(
+                "schema_version",
+                "unsupported schema version",
+            ));
         }
         let b = &self.battery;
         if !(1..=16).contains(&b.cells_series) {
-            return Err(ValidationError::new("battery.cells_series", "must be 1..=16"));
+            return Err(ValidationError::new(
+                "battery.cells_series",
+                "must be 1..=16",
+            ));
         }
         if !(MIN_DESIGN_CAPACITY_MAH..=MAX_DESIGN_CAPACITY_MAH).contains(&b.design_capacity_mah) {
             return Err(ValidationError::new(
@@ -255,7 +261,10 @@ impl Config {
 
         let s = &self.shunt;
         if !(MIN_SHUNT_UOHM..=MAX_SHUNT_UOHM).contains(&s.resistance_uohm) {
-            return Err(ValidationError::new("shunt.resistance_uohm", "must be 50..=10000"));
+            return Err(ValidationError::new(
+                "shunt.resistance_uohm",
+                "must be 50..=10000",
+            ));
         }
         if s.rated_current_a == 0 || s.rated_drop_mv == 0 {
             return Err(ValidationError::new(
@@ -278,7 +287,10 @@ impl Config {
             ));
         }
         if t.chg_on_ma == 0 || t.dsg_on_ma == 0 {
-            return Err(ValidationError::new("thresholds.chg_on_ma", "must be non-zero"));
+            return Err(ValidationError::new(
+                "thresholds.chg_on_ma",
+                "must be non-zero",
+            ));
         }
         let poll = t.sleep_poll_s;
         let poll_valid = (MIN_SLEEP_POLL_S..=MAX_SLEEP_POLL_S).contains(&poll)
@@ -360,7 +372,10 @@ impl Config {
             return Err(ValidationError::new("calibration.cc_gain", "out of range"));
         }
         if c.cc_delta == 0 {
-            return Err(ValidationError::new("calibration.cc_delta", "must be non-zero"));
+            return Err(ValidationError::new(
+                "calibration.cc_delta",
+                "must be non-zero",
+            ));
         }
         if !(1000..=65_535).contains(&c.voltage_divider) {
             return Err(ValidationError::new(

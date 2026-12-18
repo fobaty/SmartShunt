@@ -7,7 +7,10 @@ use smartshunt_core::protocol::*;
 fn crc32_known_vectors() {
     assert_eq!(crc32_ieee(b""), 0x0000_0000);
     assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
-    assert_eq!(crc32_ieee(b"The quick brown fox jumps over the lazy dog"), 0x414F_A339);
+    assert_eq!(
+        crc32_ieee(b"The quick brown fox jumps over the lazy dog"),
+        0x414F_A339
+    );
 }
 
 #[test]
@@ -43,7 +46,10 @@ fn telemetry_round_trip_and_offsets() {
     assert_eq!(bytes[0], 1);
     assert_eq!(bytes[1], 2);
     assert_eq!(u16::from_le_bytes([bytes[8], bytes[9]]), 12_345);
-    assert_eq!(i32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]), -12_345);
+    assert_eq!(
+        i32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]),
+        -12_345
+    );
     assert_eq!(bytes[34], 0);
     assert_eq!(bytes[35], 0);
     assert_eq!(Telemetry::decode(&bytes).unwrap(), telemetry);
@@ -73,9 +79,14 @@ fn alert_and_mode_helpers() {
     let flags = AlertFlags::LOW_SOC_CRIT | AlertFlags::SENSOR_FAULT;
     assert!(flags.has_critical());
     assert!(flags.contains(AlertFlags::LOW_SOC_CRIT));
-    assert_eq!(flags.newly_set(AlertFlags::LOW_SOC_CRIT).bits(), AlertFlags::SENSOR_FAULT.bits());
     assert_eq!(
-        (AlertFlags::LOW_SOC_WARN | AlertFlags::DEEP_DISCHARGE).changed(AlertFlags::LOW_SOC_WARN).bits(),
+        flags.newly_set(AlertFlags::LOW_SOC_CRIT).bits(),
+        AlertFlags::SENSOR_FAULT.bits()
+    );
+    assert_eq!(
+        (AlertFlags::LOW_SOC_WARN | AlertFlags::DEEP_DISCHARGE)
+            .changed(AlertFlags::LOW_SOC_WARN)
+            .bits(),
         AlertFlags::DEEP_DISCHARGE.bits()
     );
     assert_eq!(Mode::from_u8(4), Some(Mode::Sleep));
@@ -277,7 +288,8 @@ fn parse_all_command_shapes() {
         r#"{"op":"get_sessions"}"#.to_string(),
         r#"{"op":"clear_sessions","confirm":true}"#.to_string(),
         r#"{"op":"time_sync","unix_time":1700000000}"#.to_string(),
-        r#"{"op":"apply_gauge_config","confirm":true,"fields":["battery","shunt","calibration"]}"#.to_string(),
+        r#"{"op":"apply_gauge_config","confirm":true,"fields":["battery","shunt","calibration"]}"#
+            .to_string(),
         r#"{"op":"calibrate","kind":"voltage","reference_mv":12345}"#.to_string(),
         r#"{"op":"calibrate","kind":"current_gain","reference_ma":5000}"#.to_string(),
         r#"{"op":"calibrate","kind":"current_zero"}"#.to_string(),
@@ -295,7 +307,13 @@ fn parse_all_command_shapes() {
     }
 
     let parsed = parse_request(br#"{"op":"get_sessions"}"#).unwrap();
-    assert_eq!(parsed.command, Command::GetSessions { from_id: 0, limit: 8 });
+    assert_eq!(
+        parsed.command,
+        Command::GetSessions {
+            from_id: 0,
+            limit: 8
+        }
+    );
     assert!(parsed.id.is_none());
 
     let parsed = parse_request(br#"{"op":"ping","id":"abc-1"}"#).unwrap();
@@ -305,7 +323,10 @@ fn parse_all_command_shapes() {
 
 #[test]
 fn parse_command_errors_and_auth_matrix() {
-    assert_eq!(parse_request(b"not json").unwrap_err(), CommandError::InvalidJson);
+    assert_eq!(
+        parse_request(b"not json").unwrap_err(),
+        CommandError::InvalidJson
+    );
     assert_eq!(
         parse_request(br#"{"op":"nope"}"#).unwrap_err(),
         CommandError::UnsupportedOp
@@ -318,10 +339,14 @@ fn parse_command_errors_and_auth_matrix() {
 
     let ping = parse_request(br#"{"op":"ping"}"#).unwrap().command;
     assert!(!ping.requires_auth());
-    let time_sync = parse_request(br#"{"op":"time_sync","unix_time":1}"#).unwrap().command;
+    let time_sync = parse_request(br#"{"op":"time_sync","unix_time":1}"#)
+        .unwrap()
+        .command;
     assert!(!time_sync.requires_auth());
     assert_eq!(time_sync.op_name(), "time_sync");
-    let reboot = parse_request(br#"{"op":"reboot","confirm":true}"#).unwrap().command;
+    let reboot = parse_request(br#"{"op":"reboot","confirm":true}"#)
+        .unwrap()
+        .command;
     assert!(reboot.requires_auth());
     assert_eq!(reboot.op_name(), "reboot");
     let dfu = parse_request(br#"{"op":"dfu_enter"}"#).unwrap().command;

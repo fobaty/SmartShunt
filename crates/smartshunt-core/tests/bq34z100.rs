@@ -250,7 +250,10 @@ fn register_read_write_and_bus_errors() {
     let mut bus = MockBus::new();
     bus.fail_writes = 1;
     let mut gauge = Bq34z100::new(bus);
-    assert_eq!(run(gauge.control(control::SEAL)).unwrap_err(), GaugeError::Bus);
+    assert_eq!(
+        run(gauge.control(control::SEAL)).unwrap_err(),
+        GaugeError::Bus
+    );
 }
 
 #[test]
@@ -307,7 +310,10 @@ fn data_flash_field_access_round_trips() {
     let divider = DfField::new(subclass::CALIBRATION_DATA, 14, 2);
     let flag = DfField::new(subclass::CALIBRATION_DATA, 18, 1);
 
-    assert_eq!(run(gauge.read_df_f32(gain)).unwrap(), f32::from_le_bytes([0xAA; 4]));
+    assert_eq!(
+        run(gauge.read_df_f32(gain)).unwrap(),
+        f32::from_le_bytes([0xAA; 4])
+    );
     run(gauge.write_df_f32(gain, 19.072)).unwrap();
     assert_eq!(run(gauge.read_df_f32(gain)).unwrap(), 19.072);
 
@@ -347,17 +353,29 @@ fn data_flash_rejects_invalid_fields_and_detects_readback_mismatch() {
     let bus = MockBus::new();
     let mut gauge = Bq34z100::new(bus);
     let cross = DfField::new(104, 30, 4);
-    assert_eq!(run(gauge.read_df_u16(cross)).unwrap_err(), GaugeError::InvalidArgument);
+    assert_eq!(
+        run(gauge.read_df_u16(cross)).unwrap_err(),
+        GaugeError::InvalidArgument
+    );
     assert_eq!(
         run(gauge.write_df_u16(cross, 1)).unwrap_err(),
         GaugeError::InvalidArgument
     );
     let empty = DfField::new(104, 0, 0);
-    assert_eq!(run(gauge.read_df_u16(empty)).unwrap_err(), GaugeError::InvalidArgument);
+    assert_eq!(
+        run(gauge.read_df_u16(empty)).unwrap_err(),
+        GaugeError::InvalidArgument
+    );
     let huge = DfField::new(104, 0, 5);
-    assert_eq!(run(gauge.read_df_u16(huge)).unwrap_err(), GaugeError::InvalidArgument);
+    assert_eq!(
+        run(gauge.read_df_u16(huge)).unwrap_err(),
+        GaugeError::InvalidArgument
+    );
     let wrong_width = DfField::new(104, 0, 4);
-    assert_eq!(run(gauge.read_df_u16(wrong_width)).unwrap_err(), GaugeError::InvalidArgument);
+    assert_eq!(
+        run(gauge.read_df_u16(wrong_width)).unwrap_err(),
+        GaugeError::InvalidArgument
+    );
     assert_eq!(
         run(gauge.write_df_u16(wrong_width, 1)).unwrap_err(),
         GaugeError::InvalidArgument
@@ -398,7 +416,10 @@ fn temperature_and_calibration_formulas() {
     assert_eq!(dc_to_celsius(-254), -25);
 
     // Voltage divider: round(old * V_ref / V_reported).
-    assert_eq!(calibrated_voltage_divider(20_800, 12_000, 12_500), Some(19_968));
+    assert_eq!(
+        calibrated_voltage_divider(20_800, 12_000, 12_500),
+        Some(19_968)
+    );
     assert_eq!(calibrated_voltage_divider(1, 119, 2), Some(60)); // 59.5 rounds up
     assert_eq!(calibrated_voltage_divider(20_800, 0, 12_500), None);
     assert_eq!(calibrated_voltage_divider(20_800, 12_000, 0), None);
@@ -413,7 +434,10 @@ fn temperature_and_calibration_formulas() {
     assert_eq!(calibrated_cc_gain(19.072, 10_000, -5_000), None);
     assert_eq!(calibrated_cc_gain(19.072, 0, 5_000), None);
     assert_eq!(calibrated_cc_gain(19.072, 10_000, 0), None);
-    assert_eq!(calibrated_cc_delta(22_709_780, -10_000, -5_000), Some(45_419_560));
+    assert_eq!(
+        calibrated_cc_delta(22_709_780, -10_000, -5_000),
+        Some(45_419_560)
+    );
     assert_eq!(calibrated_cc_delta(22_709_780, 10_000, -5_000), None);
     // Out-of-range resulting gain/delta.
     assert_eq!(calibrated_cc_gain(1_000.0, 10_000, 5_000), None);
@@ -452,21 +476,48 @@ fn provisioning_plan_matches_documented_values() {
         DfField::new(subclass::CONFIG_REGISTERS, 7, 1)
     );
     assert_eq!(value("Design Capacity").value, ProvisionValue::U16(45_000));
-    assert_eq!(value("Design Capacity").field, DfField::new(subclass::CONFIG_DATA, 11, 2));
+    assert_eq!(
+        value("Design Capacity").field,
+        DfField::new(subclass::CONFIG_DATA, 11, 2)
+    );
     assert_eq!(value("Design Energy").value, ProvisionValue::U16(10_800));
-    assert_eq!(value("Design Energy").field, DfField::new(subclass::CONFIG_DATA, 13, 2));
+    assert_eq!(
+        value("Design Energy").field,
+        DfField::new(subclass::CONFIG_DATA, 13, 2)
+    );
     assert_eq!(value("Design Energy Scale").value, ProvisionValue::U8(50));
-    assert_eq!(value("Design Energy Scale").field, DfField::new(subclass::CONFIG_DATA, 30, 1));
+    assert_eq!(
+        value("Design Energy Scale").field,
+        DfField::new(subclass::CONFIG_DATA, 30, 1)
+    );
     assert_eq!(value("Qmax Cell 0").value, ProvisionValue::U16(45_000));
-    assert_eq!(value("Qmax Cell 0").field, DfField::new(subclass::STATE, 0, 2));
-    assert_eq!(value("Cell Terminate Voltage").value, ProvisionValue::U16(1_750));
-    assert_eq!(value("Cell Terminate Voltage").field, DfField::new(subclass::IT_CFG, 53, 2));
+    assert_eq!(
+        value("Qmax Cell 0").field,
+        DfField::new(subclass::STATE, 0, 2)
+    );
+    assert_eq!(
+        value("Cell Terminate Voltage").value,
+        ProvisionValue::U16(1_750)
+    );
+    assert_eq!(
+        value("Cell Terminate Voltage").field,
+        DfField::new(subclass::IT_CFG, 53, 2)
+    );
     assert_eq!(value("CC Gain").value, ProvisionValue::F32(19.072));
-    assert_eq!(value("CC Gain").field, DfField::new(subclass::CALIBRATION_DATA, 0, 4));
+    assert_eq!(
+        value("CC Gain").field,
+        DfField::new(subclass::CALIBRATION_DATA, 0, 4)
+    );
     assert_eq!(value("CC Delta").value, ProvisionValue::U32(22_709_780));
-    assert_eq!(value("CC Delta").field, DfField::new(subclass::CALIBRATION_DATA, 4, 4));
+    assert_eq!(
+        value("CC Delta").field,
+        DfField::new(subclass::CALIBRATION_DATA, 4, 4)
+    );
     assert_eq!(value("Voltage Divider").value, ProvisionValue::U16(20_800));
-    assert_eq!(value("Voltage Divider").field, DfField::new(subclass::CALIBRATION_DATA, 14, 2));
+    assert_eq!(
+        value("Voltage Divider").field,
+        DfField::new(subclass::CALIBRATION_DATA, 14, 2)
+    );
 
     assert!(plan.manual_fields.contains(&"Flash Update OK Cell Volt"));
     assert!(plan.manual_fields.contains(&"ChemID"));
@@ -486,7 +537,7 @@ fn provisioning_plan_matches_documented_values() {
 
 #[test]
 fn provision_value_encodings() {
-    assert_eq!(ProvisionValue::U8(0x12).len(), 1);
+    assert_eq!(ProvisionValue::U8(0x12).byte_len(), 1);
     assert_eq!(ProvisionValue::U8(0x12).to_le_bytes(), ([0x12, 0, 0, 0], 1));
     assert_eq!(
         ProvisionValue::U16(0x1234).to_le_bytes(),

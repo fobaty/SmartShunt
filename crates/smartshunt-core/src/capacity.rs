@@ -87,7 +87,11 @@ impl CapacityEstimator {
 
     /// Charge-based sample: `q_in_mah` delivered to reach full charge (FC or
     /// SOC 100 %) starting from `soc_start_pct`.
-    pub fn on_charge_sample(&mut self, soc_start_pct: u8, q_in_mah: u32) -> Result<u16, RejectReason> {
+    pub fn on_charge_sample(
+        &mut self,
+        soc_start_pct: u8,
+        q_in_mah: u32,
+    ) -> Result<u16, RejectReason> {
         if soc_start_pct > 100 {
             return Err(RejectReason::SocOutOfRange);
         }

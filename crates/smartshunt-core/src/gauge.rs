@@ -74,8 +74,8 @@ pub fn validate_raw(raw: &RawGauge, invert: bool) -> Result<GaugeSample, SampleE
     if !(MIN_TEMPERATURE_C..=MAX_TEMPERATURE_C).contains(&temperature_c) {
         return Err(SampleError::TemperatureOutOfRange);
     }
-    let current_clamped = raw.current_ma.saturating_abs() >= i16::MAX
-        || raw.average_current_ma.saturating_abs() >= i16::MAX;
+    let current_clamped = raw.current_ma.saturating_abs() == i16::MAX
+        || raw.average_current_ma.saturating_abs() == i16::MAX;
     Ok(GaugeSample {
         voltage_mv: raw.voltage_mv,
         current_ma: signed(raw.current_ma, invert),
@@ -114,9 +114,7 @@ impl CurrentFilter {
             self.ema_q8 = input_q8;
             self.initialized = true;
         } else {
-            self.ema_q8 = self
-                .ema_q8
-                .saturating_add((input_q8 - self.ema_q8) / 4);
+            self.ema_q8 = self.ema_q8.saturating_add((input_q8 - self.ema_q8) / 4);
         }
         self.value_ma()
     }

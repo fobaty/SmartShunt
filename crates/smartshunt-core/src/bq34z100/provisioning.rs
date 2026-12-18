@@ -53,7 +53,7 @@ pub enum ProvisionValue {
 }
 
 impl ProvisionValue {
-    pub fn len(self) -> usize {
+    pub const fn byte_len(self) -> usize {
         match self {
             Self::U8(_) => 1,
             Self::U16(_) => 2,

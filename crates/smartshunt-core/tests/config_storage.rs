@@ -40,7 +40,10 @@ fn validation_rejects_key_invariants() {
 
     let mut cfg = base.clone();
     cfg.battery.design_capacity_mah = 19_999;
-    assert_eq!(cfg.validate().unwrap_err().field, "battery.design_capacity_mah");
+    assert_eq!(
+        cfg.validate().unwrap_err().field,
+        "battery.design_capacity_mah"
+    );
 
     let mut cfg = base.clone();
     cfg.shunt.resistance_uohm = 49;
@@ -98,7 +101,10 @@ fn validation_rejects_key_invariants() {
 
     let mut cfg = base.clone();
     cfg.calibration.voltage_divider = 500;
-    assert_eq!(cfg.validate().unwrap_err().field, "calibration.voltage_divider");
+    assert_eq!(
+        cfg.validate().unwrap_err().field,
+        "calibration.voltage_divider"
+    );
 }
 
 #[test]
@@ -110,11 +116,17 @@ fn set_config_cannot_change_calibration_or_pin_flag() {
 
     let mut bad = current.clone();
     bad.calibration.cc_gain = 20.0;
-    assert_eq!(bad.validate_update(&current).unwrap_err().field, "calibration");
+    assert_eq!(
+        bad.validate_update(&current).unwrap_err().field,
+        "calibration"
+    );
 
     let mut bad = current.clone();
     bad.device.pin_set = false;
-    assert_eq!(bad.validate_update(&current).unwrap_err().field, "device.pin_set");
+    assert_eq!(
+        bad.validate_update(&current).unwrap_err().field,
+        "device.pin_set"
+    );
 }
 
 #[test]
@@ -138,7 +150,10 @@ fn config_slots_round_trip_and_fallback() {
     let mut corrupt = slot_b.clone();
     let mid = corrupt.len() - 10;
     corrupt[mid] ^= 0x01;
-    assert_eq!(decode_config_slot(&corrupt).unwrap_err(), StorageError::CrcMismatch);
+    assert_eq!(
+        decode_config_slot(&corrupt).unwrap_err(),
+        StorageError::CrcMismatch
+    );
     let sel = select_config(Some(&slot_a), Some(&corrupt));
     assert_eq!(sel.config.thresholds.sleep_poll_s, 90);
     assert_eq!(sel.seq, 5);
@@ -183,6 +198,9 @@ fn device_state_round_trip_and_crc() {
         last_alert_rtc_s: 1_600_100,
         last_wake_reason: 1,
         open_session_id: 42,
+        session_open: true,
+        baseline_rtc_s: 1_600_500,
+        capacity_decay_unix: 1_699_800_000,
     };
     let bytes = state.encode();
     assert_eq!(bytes.len(), STATE_LEN);
@@ -204,15 +222,15 @@ fn device_state_round_trip_and_crc() {
 fn session_log_storage_round_trip() {
     let mut log = SessionLog::new(8);
     for id in 1..=10u32 {
-        let mut acc = SessionAccumulator::start(
-            id,
-            0,
-            Some(1_700_000_000 + id * 1000),
-            80,
-            12_600,
-            20,
+        let mut acc =
+            SessionAccumulator::start(id, 0, Some(1_700_000_000 + id * 1000), 80, 12_600, 20);
+        acc.sample(
+            3_600_000,
+            if id % 2 == 0 { 1000 } else { -500 },
+            12_400,
+            70,
+            22,
         );
-        acc.sample(3_600_000, if id % 2 == 0 { 1000 } else { -500 }, 12_400, 70, 22);
         let record = acc.close(Some(1_700_003_600 + id * 1000));
         log.push(record);
     }

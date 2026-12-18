@@ -187,6 +187,9 @@ fn state_round_trip_and_corrupt_fallback() {
         last_alert_rtc_s: 1_600_100,
         last_wake_reason: 1,
         open_session_id: 42,
+        session_open: true,
+        baseline_rtc_s: 1_600_500,
+        capacity_decay_unix: 1_699_800_000,
     };
     store.save_state(&state).unwrap();
     assert_eq!(store.load_state().unwrap(), state);
@@ -260,7 +263,12 @@ fn corrupt_or_full_session_sector_yields_empty_log() {
 fn bounds_and_alignment_are_enforced() {
     let mut store = open();
     assert_eq!(
-        FlashStore::new(MockFlash::erased(0x40_0000), PARTITION_BASE, REQUIRED_LEN - 1).err(),
+        FlashStore::new(
+            MockFlash::erased(0x40_0000),
+            PARTITION_BASE,
+            REQUIRED_LEN - 1
+        )
+        .err(),
         Some(FlashError::OutOfRange)
     );
     assert_eq!(
@@ -268,7 +276,12 @@ fn bounds_and_alignment_are_enforced() {
         Some(FlashError::OutOfRange)
     );
     assert_eq!(
-        FlashStore::new(MockFlash::erased(PARTITION_BASE + REQUIRED_LEN - 1), PARTITION_BASE, REQUIRED_LEN).err(),
+        FlashStore::new(
+            MockFlash::erased(PARTITION_BASE + REQUIRED_LEN - 1),
+            PARTITION_BASE,
+            REQUIRED_LEN
+        )
+        .err(),
         Some(FlashError::OutOfRange)
     );
 
@@ -279,7 +292,10 @@ fn bounds_and_alignment_are_enforced() {
 
     store.flash_mut().fail_reads = false;
     store.flash_mut().fail_writes = true;
-    assert_eq!(store.save_state(&DeviceState::default()).err(), Some(FlashError::Storage));
+    assert_eq!(
+        store.save_state(&DeviceState::default()).err(),
+        Some(FlashError::Storage)
+    );
     assert_eq!(
         store.save_config(ConfigSlot::A, 1, &sample()).err(),
         Some(FlashError::Storage)
@@ -307,5 +323,9 @@ fn each_save_touches_only_its_own_sector() {
             PARTITION_BASE + SESSION_OFFSET,
         ]
     );
-    assert!(store.flash_mut().writes.iter().all(|w| w.1 == SECTOR_SIZE as usize));
+    assert!(store
+        .flash_mut()
+        .writes
+        .iter()
+        .all(|w| w.1 == SECTOR_SIZE as usize));
 }

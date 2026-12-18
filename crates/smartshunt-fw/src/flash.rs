@@ -15,9 +15,9 @@ use smartshunt_core::session::{
     SessionLog, MAX_RETENTION, MAX_SESSIONS, MIN_RETENTION, SESSION_RECORD_LEN,
 };
 use smartshunt_core::storage::{
-    decode_session_log, encode_config_slot, encode_session_log,
-    select_config, DeviceState, STATE_LEN, CONFIG_HEADER_LEN, CONFIG_MAGIC, CONFIG_MAX_PAYLOAD,
-    CONFIG_RECORD_VERSION, SESSION_LOG_HEADER_LEN, SESSION_LOG_MAGIC, SESSION_LOG_VERSION,
+    decode_session_log, encode_config_slot, encode_session_log, select_config, DeviceState,
+    CONFIG_HEADER_LEN, CONFIG_MAGIC, CONFIG_MAX_PAYLOAD, CONFIG_RECORD_VERSION,
+    SESSION_LOG_HEADER_LEN, SESSION_LOG_MAGIC, SESSION_LOG_VERSION, STATE_LEN,
 };
 
 pub const SECTOR_SIZE: u32 = 4096;
@@ -78,7 +78,7 @@ pub struct FlashStore<F> {
 
 impl<F: ReadStorage + Storage> FlashStore<F> {
     pub fn new(flash: F, base: u32, len: u32) -> Result<Self, FlashError> {
-        if len < REQUIRED_LEN || base % SECTOR_SIZE != 0 {
+        if len < REQUIRED_LEN || !base.is_multiple_of(SECTOR_SIZE) {
             return Err(FlashError::OutOfRange);
         }
         let end = base as u64 + len as u64;
@@ -109,7 +109,10 @@ impl<F: ReadStorage + Storage> FlashStore<F> {
         if offset as u64 + buf.len() as u64 > self.len as u64 {
             return Err(FlashError::OutOfRange);
         }
-        let addr = self.base.checked_add(offset).ok_or(FlashError::OutOfRange)?;
+        let addr = self
+            .base
+            .checked_add(offset)
+            .ok_or(FlashError::OutOfRange)?;
         self.flash.read(addr, buf).map_err(|_| FlashError::Storage)
     }
 
@@ -121,14 +124,17 @@ impl<F: ReadStorage + Storage> FlashStore<F> {
 
     fn write_sector(&mut self, offset: u32, data: &[u8]) -> Result<(), FlashError> {
         if data.len() > SECTOR_SIZE as usize
-            || offset % SECTOR_SIZE != 0
+            || !offset.is_multiple_of(SECTOR_SIZE)
             || offset as u64 + SECTOR_SIZE as u64 > self.len as u64
         {
             return Err(FlashError::OutOfRange);
         }
         let mut sector = vec![0xFFu8; SECTOR_SIZE as usize];
         sector[..data.len()].copy_from_slice(data);
-        let addr = self.base.checked_add(offset).ok_or(FlashError::OutOfRange)?;
+        let addr = self
+            .base
+            .checked_add(offset)
+            .ok_or(FlashError::OutOfRange)?;
         self.flash
             .write(addr, &sector)
             .map_err(|_| FlashError::Storage)
@@ -140,10 +146,7 @@ impl<F: ReadStorage + Storage> FlashStore<F> {
         let b = self.read_sector(CONFIG_B_OFFSET)?;
         let a_blank = is_blank(&a);
         let b_blank = is_blank(&b);
-        let selection = select_config(
-            extract_config_record(&a),
-            extract_config_record(&b),
-        );
+        let selection = select_config(extract_config_record(&a), extract_config_record(&b));
         let config_error = selection.from_default && !(a_blank && b_blank);
         Ok(ConfigLoad {
             config: selection.config,

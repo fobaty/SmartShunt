@@ -274,7 +274,11 @@ pub fn temperature_raw_to_dc(raw_dk: u16) -> i16 {
 /// Converts 0.1 °C to whole °C for session/alerts (rounded half away from zero).
 pub fn dc_to_celsius(temperature_dc: i16) -> i8 {
     let dc = temperature_dc as i32;
-    let c = if dc >= 0 { (dc + 5) / 10 } else { (dc - 5) / 10 };
+    let c = if dc >= 0 {
+        (dc + 5) / 10
+    } else {
+        (dc - 5) / 10
+    };
     c.clamp(i8::MIN as i32, i8::MAX as i32) as i8
 }
 
@@ -287,8 +291,8 @@ pub fn calibrated_voltage_divider(
     if reference_mv == 0 || reported_mv == 0 {
         return None;
     }
-    let value = (old_divider as u64 * reference_mv as u64 + reported_mv as u64 / 2)
-        / reported_mv as u64;
+    let value =
+        (old_divider as u64 * reference_mv as u64 + reported_mv as u64 / 2) / reported_mv as u64;
     if value == 0 || value > u16::MAX as u64 {
         None
     } else {

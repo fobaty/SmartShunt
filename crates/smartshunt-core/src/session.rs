@@ -248,9 +248,7 @@ impl SessionAccumulator {
         self.last_ms = Some(now_ms);
         let current = current_ma as i64;
         if current > 0 {
-            self.charge_ma_ms = self
-                .charge_ma_ms
-                .saturating_add(current as u64 * dt_ms);
+            self.charge_ma_ms = self.charge_ma_ms.saturating_add(current as u64 * dt_ms);
         } else if current < 0 {
             self.discharge_ma_ms = self
                 .discharge_ma_ms
@@ -456,7 +454,7 @@ impl SessionLog {
 
     pub fn push(&mut self, record: SessionRecord) {
         self.note_id(record.session_id);
-        let retention = self.retention.clamp(1, MAX_RETENTION as u8) as usize;
+        let retention = self.retention.clamp(1, MAX_RETENTION) as usize;
         if self.len == retention {
             let idx = (self.head + self.len) % MAX_SESSIONS;
             self.records[idx] = record;

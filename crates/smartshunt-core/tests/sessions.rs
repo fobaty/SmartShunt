@@ -174,13 +174,22 @@ fn ring_retention_order_and_paging() {
     assert_eq!(log.last().unwrap().session_id, 12);
 
     let (page, has_more) = log.page(0, 3);
-    assert_eq!(page.iter().map(|r| r.session_id).collect::<Vec<_>>(), vec![5, 6, 7]);
+    assert_eq!(
+        page.iter().map(|r| r.session_id).collect::<Vec<_>>(),
+        vec![5, 6, 7]
+    );
     assert!(has_more);
     let (page, has_more) = log.page(7, 3);
-    assert_eq!(page.iter().map(|r| r.session_id).collect::<Vec<_>>(), vec![8, 9, 10]);
+    assert_eq!(
+        page.iter().map(|r| r.session_id).collect::<Vec<_>>(),
+        vec![8, 9, 10]
+    );
     assert!(has_more);
     let (page, has_more) = log.page(10, 8);
-    assert_eq!(page.iter().map(|r| r.session_id).collect::<Vec<_>>(), vec![11, 12]);
+    assert_eq!(
+        page.iter().map(|r| r.session_id).collect::<Vec<_>>(),
+        vec![11, 12]
+    );
     assert!(!has_more);
     let (page, has_more) = log.page(12, 8);
     assert!(page.is_empty());

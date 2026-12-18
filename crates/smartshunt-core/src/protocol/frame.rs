@@ -63,8 +63,7 @@ impl FrameHeader {
         if bytes[0] != FRAME_VERSION {
             return Err(ProtocolError::UnsupportedVersion);
         }
-        let frame_type =
-            FrameType::from_u8(bytes[1]).ok_or(ProtocolError::InvalidFrameType)?;
+        let frame_type = FrameType::from_u8(bytes[1]).ok_or(ProtocolError::InvalidFrameType)?;
         Ok(Self {
             frame_type,
             msg_id: bytes[2],

@@ -144,12 +144,7 @@ impl AlertEngine {
 
     /// Evaluates all rules for one sample and returns the resulting bitmask.
     /// Callers should sample at least once per 60 s so clear debounce expires.
-    pub fn evaluate(
-        &mut self,
-        input: &AlertInput,
-        cfg: &Config,
-        now_s: u64,
-    ) -> AlertFlags {
+    pub fn evaluate(&mut self, input: &AlertInput, cfg: &Config, now_s: u64) -> AlertFlags {
         let a = &cfg.alerts;
         let v = input.voltage_mv;
         let soc = input.soc_pct;

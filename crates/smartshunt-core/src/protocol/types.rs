@@ -238,8 +238,7 @@ impl DeviceInfo {
         if bytes[0] != Self::VERSION {
             return Err(ProtocolError::UnsupportedVersion);
         }
-        let boot_reason =
-            BootReason::from_u8(bytes[10]).ok_or(ProtocolError::InvalidArgument)?;
+        let boot_reason = BootReason::from_u8(bytes[10]).ok_or(ProtocolError::InvalidArgument)?;
         let mut device_uid = [0u8; 8];
         device_uid.copy_from_slice(&bytes[24..32]);
         Ok(Self {

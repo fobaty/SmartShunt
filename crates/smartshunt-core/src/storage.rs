@@ -13,9 +13,9 @@ pub const CONFIG_RECORD_VERSION: u8 = 1;
 pub const CONFIG_MAX_PAYLOAD: usize = 4096;
 
 const STATE_MAGIC: u32 = 0x5441_5453;
-const STATE_VERSION: u8 = 2;
-/// magic(4) + version(1) + flags(1) + fields(46) + crc32(4).
-pub const STATE_LEN: usize = 56;
+const STATE_VERSION: u8 = 3;
+/// magic(4) + version(1) + flags(1) + fields(54) + crc32(4).
+pub const STATE_LEN: usize = 64;
 
 pub const SESSION_LOG_MAGIC: u32 = 0x474F_4C53;
 pub const SESSION_LOG_VERSION: u8 = 1;
@@ -141,9 +141,11 @@ pub fn select_config(a: Option<&[u8]>, b: Option<&[u8]>) -> ConfigSelection {
 }
 
 /// Persistent state written on SLEEP entry/exit and significant events.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DeviceState {
     pub time_valid: bool,
+    /// True while the session record at `open_session_id` is a live snapshot.
+    pub session_open: bool,
     pub sleep_remaining_mah: u16,
     pub baseline_ma: i32,
     pub baseline_mv: u16,
@@ -165,30 +167,10 @@ pub struct DeviceState {
     pub last_alert_rtc_s: u32,
     pub last_wake_reason: u8,
     pub open_session_id: u32,
-}
-
-impl Default for DeviceState {
-    fn default() -> Self {
-        Self {
-            time_valid: false,
-            sleep_remaining_mah: 0,
-            baseline_ma: 0,
-            baseline_mv: 0,
-            last_alert_flags: 0,
-            unix_offset_s: 0,
-            last_full_charge_unix: 0,
-            capacity_est_mah: 0,
-            capacity_confidence_pct: 0,
-            dark_start_rtc_s: 0,
-            capacity_ema_valid: false,
-            capacity_sample_count: 0,
-            capacity_last_sample_unix: 0,
-            sleep_start_rtc_s: 0,
-            last_alert_rtc_s: 0,
-            last_wake_reason: 0,
-            open_session_id: 0,
-        }
-    }
+    /// RTC uptime seconds when the sleep baseline was last persisted.
+    pub baseline_rtc_s: u32,
+    /// Unix time anchor for weekly confidence decay (last sample or decay).
+    pub capacity_decay_unix: u32,
 }
 
 impl DeviceState {
@@ -202,6 +184,9 @@ impl DeviceState {
         }
         if self.capacity_ema_valid {
             flags |= 1 << 1;
+        }
+        if self.session_open {
+            flags |= 1 << 2;
         }
         out[5] = flags;
         out[6..8].copy_from_slice(&self.sleep_remaining_mah.to_le_bytes());
@@ -219,6 +204,8 @@ impl DeviceState {
         out[43..47].copy_from_slice(&self.last_alert_rtc_s.to_le_bytes());
         out[47..51].copy_from_slice(&self.open_session_id.to_le_bytes());
         out[51] = self.last_wake_reason;
+        out[52..56].copy_from_slice(&self.baseline_rtc_s.to_le_bytes());
+        out[56..60].copy_from_slice(&self.capacity_decay_unix.to_le_bytes());
         let crc = crc32_ieee(&out[..STATE_LEN - CRC_LEN]);
         out[STATE_LEN - CRC_LEN..].copy_from_slice(&crc.to_le_bytes());
         out
@@ -245,15 +232,14 @@ impl DeviceState {
             return Err(StorageError::CrcMismatch);
         }
         let u16_at = |i: usize| u16::from_le_bytes([bytes[i], bytes[i + 1]]);
-        let u32_at = |i: usize| {
-            u32::from_le_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]])
-        };
-        let i32_at = |i: usize| {
-            i32::from_le_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]])
-        };
+        let u32_at =
+            |i: usize| u32::from_le_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]);
+        let i32_at =
+            |i: usize| i32::from_le_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]);
         Ok(Self {
             time_valid: bytes[5] & (1 << 0) != 0,
             capacity_ema_valid: bytes[5] & (1 << 1) != 0,
+            session_open: bytes[5] & (1 << 2) != 0,
             sleep_remaining_mah: u16_at(6),
             baseline_ma: i32_at(8),
             baseline_mv: u16_at(12),
@@ -267,8 +253,10 @@ impl DeviceState {
             capacity_last_sample_unix: u32_at(35),
             sleep_start_rtc_s: u32_at(39),
             last_alert_rtc_s: u32_at(43),
-            open_session_id: u32_at(47),
             last_wake_reason: bytes[51],
+            open_session_id: u32_at(47),
+            baseline_rtc_s: u32_at(52),
+            capacity_decay_unix: u32_at(56),
         })
     }
 }
@@ -276,8 +264,7 @@ impl DeviceState {
 /// Serializes the session ring: 12-byte header + 40-byte records + CRC32.
 pub fn encode_session_log(log: &SessionLog) -> Vec<u8> {
     let count = log.len();
-    let mut out =
-        Vec::with_capacity(SESSION_LOG_HEADER_LEN + count * SESSION_RECORD_LEN + CRC_LEN);
+    let mut out = Vec::with_capacity(SESSION_LOG_HEADER_LEN + count * SESSION_RECORD_LEN + CRC_LEN);
     out.extend_from_slice(&SESSION_LOG_MAGIC.to_le_bytes());
     out.push(SESSION_LOG_VERSION);
     out.push(log.retention());

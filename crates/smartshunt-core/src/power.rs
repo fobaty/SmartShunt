@@ -101,8 +101,7 @@ impl PowerController {
         match self.mode {
             Mode::Boot | Mode::Wake => {
                 let chg_cond = current >= chg_on
-                    || (input.voltage_mv > cfg.battery.charge_voltage_mv
-                        && current >= chg_on / 2);
+                    || (input.voltage_mv > cfg.battery.charge_voltage_mv && current >= chg_on / 2);
                 let chg_ready = debounce(&mut self.chg_since, chg_cond, now, chg_debounce_ms);
                 let dsg_ready = debounce(
                     &mut self.dsg_since,
@@ -154,23 +153,21 @@ impl PowerController {
                 }
             }
             Mode::Discharging => {
-                let chg_ready = debounce(&mut self.chg_since, current >= chg_on, now, chg_debounce_ms);
+                let chg_ready =
+                    debounce(&mut self.chg_since, current >= chg_on, now, chg_debounce_ms);
                 if chg_ready {
                     self.enter(Mode::Charging, now);
                 } else {
-                    let end_ready = debounce(
-                        &mut self.dsg_end_since,
-                        current > -dsg_off,
-                        now,
-                        settle_ms,
-                    );
+                    let end_ready =
+                        debounce(&mut self.dsg_end_since, current > -dsg_off, now, settle_ms);
                     if end_ready {
                         self.enter(Mode::Settling, now);
                     }
                 }
             }
             Mode::Settling => {
-                let chg_ready = debounce(&mut self.chg_since, current >= chg_on, now, chg_debounce_ms);
+                let chg_ready =
+                    debounce(&mut self.chg_since, current >= chg_on, now, chg_debounce_ms);
                 let dsg_ready = debounce(
                     &mut self.dsg_since,
                     current <= -dsg_on,

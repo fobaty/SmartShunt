@@ -1,7 +1,7 @@
 # SmartShunt flash layout for a 4 MB ESP32-C6 module (or larger).
 # Offsets: bootloader/partition table at 0x0..0x10000, app from 0x10000.
 # The 64 KB `storage` data partition holds two config slots, state and the
-# session log ring (see crates/smartshunt-fw/src/flash_store.rs).
+# session log ring (see crates/smartshunt-fw/src/flash.rs).
 # Name,   Type, SubType, Offset,   Size,     Flags
 nvs,      data, nvs,     0x9000,   0x4000,
 phy_init, data, phy,     0xd000,   0x1000,
